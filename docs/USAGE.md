@@ -292,7 +292,7 @@ hiv-drc-model/
 │   ├── bayesian.py          The same inverse problem, solved by MCMC (emcee)
 │   ├── plotting.py          Figures (no computation lives here)
 │   └── cli.py               Command-line interface
-├── tests/                   226 tests (242 with doctests)
+├── tests/                   228 tests (244 with doctests)
 │   ├── conftest.py          Shared fixtures
 │   ├── test_model.py        ODE right-hand side and Jacobian
 │   ├── test_simulation.py   Integration, conservation, solver agreement
@@ -306,6 +306,7 @@ hiv-drc-model/
 │   ├── test_synthetic.py    The data generator
 │   ├── test_estimation.py   Recovery, bounds, uncertainty, identifiability
 │   ├── test_bayesian.py     Priors, likelihood, split-R-hat, MCMC recovery
+│   ├── test_plotting.py     Fit figures over aggregates, not just compartments
 │   └── test_app.py          The dashboard, driven through Streamlit's AppTest
 ├── notebooks/
 │   ├── 01_inverse_problem.ipynb       Narrated walkthrough of the estimation pipeline

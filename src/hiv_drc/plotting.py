@@ -19,7 +19,8 @@ from matplotlib.figure import Figure
 from .bayesian import BayesianFitResult
 from .equilibria import Equilibrium
 from .estimation import FitResult
-from .parameters import COMPARTMENT_LABELS, Parameters
+from .observables import OBSERVABLE_LABELS, apply
+from .parameters import COMPARTMENT_LABELS, COMPARTMENTS, Parameters
 from .reproduction import reproduction_number
 from .sensitivity import GlobalSensitivity
 from .simulation import Solution
@@ -305,6 +306,24 @@ def plot_bifurcation(
     return fig
 
 
+def _series_title(name: str) -> str:
+    """Panel title for an observed series: a compartment or an aggregate."""
+    return COMPARTMENT_LABELS.get(name) or OBSERVABLE_LABELS.get(name, name)
+
+
+def _series_ylabel(name: str) -> str:
+    """Y-axis label in the series' own units.
+
+    Compartments are counts in millions. An aggregate's label in
+    :data:`~hiv_drc.observables.OBSERVABLE_LABELS` already carries its unit -
+    ``art_coverage`` and ``prevalence`` are fractions, not millions - so it is
+    used as is; an operator with no label falls back to its name.
+    """
+    if name in COMPARTMENTS:
+        return "population (millions)"
+    return OBSERVABLE_LABELS.get(name, name)
+
+
 def plot_fit(obs: Observations, result: FitResult) -> Figure:
     """The inverse-problem figure: noisy data, recovered curve, and the error.
 
@@ -326,6 +345,11 @@ def plot_fit(obs: Observations, result: FitResult) -> Figure:
     names = obs.names
     fitted = result.names
     k = len(names)
+    # The fit is defined over observation operators, not raw compartments, so
+    # the fitted curve for "plhiv" or "art_coverage" is the operator applied
+    # to the dense solution - indexing the solution by name only works for
+    # the six compartments.
+    curves = apply(result.solution, names, obs.observables)
 
     fig = plt.figure(figsize=(6.6 * k, 9.0))
     grid = fig.add_gridspec(2, 2 * k, hspace=0.32, wspace=0.55)
@@ -354,7 +378,7 @@ def plot_fit(obs: Observations, result: FitResult) -> Figure:
         )
         ax.plot(
             result.solution.t,
-            result.solution[name],
+            curves[name],
             lw=2.4,
             color="crimson",
             label="fitted model",
@@ -372,16 +396,16 @@ def plot_fit(obs: Observations, result: FitResult) -> Figure:
             )
         _style(
             ax,
-            COMPARTMENT_LABELS.get(name, name),
+            _series_title(name),
             "time (years)",
-            "population (millions)",
+            _series_ylabel(name),
         )
         ax.legend(frameon=False, fontsize=9)
 
     # -- bottom left: residuals --------------------------------------------
     ax = fig.add_subplot(grid[1, 0:k])
     modelled = {
-        name: np.interp(obs.t, result.solution.t, result.solution[name])
+        name: np.interp(obs.t, result.solution.t, curves[name])
         for name in names
     }
     for name in names:
@@ -395,7 +419,13 @@ def plot_fit(obs: Observations, result: FitResult) -> Figure:
             label=f"{name}  (RMSE {result.rmse[name]:.5f})",
         )
     ax.axhline(0, color="black", lw=1)
-    _style(ax, "Residuals: fitted - observed", "time (years)", "millions of people")
+    counts_only = all(name in COMPARTMENTS for name in names)
+    _style(
+        ax,
+        "Residuals: fitted - observed",
+        "time (years)",
+        "millions of people" if counts_only else "fitted - observed (each series in its own units)",
+    )
     ax.legend(frameon=False, fontsize=9)
 
     # -- bottom right: estimate against truth ------------------------------
@@ -678,9 +708,9 @@ def plot_posterior_predictive(
         inside = float(np.mean((obs.values[name] >= lo) & (obs.values[name] <= hi)))
         _style(
             ax,
-            f"{COMPARTMENT_LABELS.get(name, name)} - {100 * inside:.0f}% of points inside the band",
+            f"{_series_title(name)} - {100 * inside:.0f}% of points inside the band",
             "time (years)",
-            "population (millions)",
+            _series_ylabel(name),
         )
         ax.legend(frameon=False, fontsize=9)
 
