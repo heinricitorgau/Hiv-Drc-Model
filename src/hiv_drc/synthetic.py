@@ -169,6 +169,14 @@ class Observations:
 
         Truth columns are picked up when present, so a round trip preserves
         everything the estimator is scored against.
+
+        Raises
+        ------
+        ValueError
+            If the file is empty, has no ``t`` column, has a cell that is not a
+            number, lists times that are not strictly increasing, or carries
+            ``<name>_true`` columns for only some of its series. Each message
+            names the file, and the line where there is one.
         """
         path = Path(path)
         with path.open(newline="", encoding="utf-8") as handle:
@@ -196,8 +204,34 @@ class Observations:
             for key in rows[0]
         }
         t = columns.pop("t")
+        # The fit integrates from t[0] to t[-1] with the initial state placed
+        # at t[0], so rows listed newest first do not fail: the model is run
+        # backwards from y0. Require file order to be time order instead.
+        backwards = np.flatnonzero(np.diff(t) <= 0.0)
+        if backwards.size:
+            k = int(backwards[0])
+            raise ValueError(
+                f"{path}, line {k + 3}: t = {t[k + 1]:g} follows t = {t[k]:g}; "
+                "times must be strictly increasing (sort the rows by t)"
+            )
+
         observed = {k: v for k, v in columns.items() if not k.endswith("_true")}
         truth = {k[:-5]: v for k, v in columns.items() if k.endswith("_true")}
+        if truth:
+            # Truth is all-or-nothing: stack("truth") and to_csv index it by
+            # every observed name, and a partial set fails there as KeyError.
+            missing = sorted(set(observed) - set(truth))
+            if missing:
+                raise ValueError(
+                    f"{path} has no truth column for {missing}; "
+                    "give every series a '<name>_true' column or none"
+                )
+            orphans = sorted(f"{name}_true" for name in set(truth) - set(observed))
+            if orphans:
+                raise ValueError(
+                    f"{path} has truth column(s) {orphans} without the "
+                    "observed series they belong to"
+                )
         return cls(t=t, values=observed, truth=truth or None)
 
 

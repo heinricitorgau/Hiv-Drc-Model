@@ -172,6 +172,44 @@ def test_csv_bad_cell_names_line_and_column(tmp_path, body):
         Observations.from_csv(path)
 
 
+@pytest.mark.parametrize(
+    ("body", "line"),
+    [
+        ("t,A\n1,0.1\n0,0.2\n", 3),        # newest first, as some exports list it
+        ("t,A\n0,0.1\n1,0.2\n1,0.3\n", 4),  # a repeated year
+    ],
+)
+def test_csv_times_must_increase(tmp_path, body, line):
+    """Rows out of time order are rejected, naming the first offending line.
+
+    :func:`~hiv_drc.estimation.predict` integrates from ``t[0]`` to
+    ``t[-1]`` with the initial state at ``t[0]``, so a newest-first file does
+    not fail - the model silently runs *backwards* from ``y0`` and the fit is
+    to a trajectory that never happened.
+    """
+    path = tmp_path / "order.csv"
+    path.write_text(body, encoding="utf-8")
+    with pytest.raises(ValueError, match=rf"line {line}: .*increasing"):
+        Observations.from_csv(path)
+
+
+@pytest.mark.parametrize(
+    ("header", "match"),
+    [
+        ("t,A,T,A_true", r"no truth column for \['T'\]"),
+        ("t,A,A_true,T_true", r"truth column\(s\) \['T_true'\] without"),
+    ],
+)
+def test_csv_truth_columns_must_match_series(tmp_path, header, match):
+    """Truth is all-or-nothing per file, or ``stack('truth')`` raises KeyError later."""
+    width = header.count(",") + 1
+    rows = "\n".join(",".join(["0.1"] * width).replace("0.1", str(t), 1) for t in (0, 1))
+    path = tmp_path / "truth.csv"
+    path.write_text(f"{header}\n{rows}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=match):
+        Observations.from_csv(path)
+
+
 def test_generating_from_other_parameters():
     """The generator must follow its parameters, not the module default."""
     other = DRC_2020.replace(beta=0.30)
