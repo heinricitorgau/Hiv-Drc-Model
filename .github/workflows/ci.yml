@@ -12,8 +12,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12"]
+        # macOS runs only the newest Python. Hosted macOS runners are capacity-limited: on
+        # 2026-12-01 the macos-latest / 3.11 job was never picked up by a runner, was cancelled
+        # after 15 min with zero steps run, and turned the badge red while the other eight jobs
+        # passed. Every Python version is still covered on two operating systems.
+        include:
+          - os: macos-latest
+            python-version: "3.12"
 
     steps:
       - uses: actions/checkout@v7

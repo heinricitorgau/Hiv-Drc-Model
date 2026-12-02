@@ -25,7 +25,7 @@ cd hiv-drc-model
 pip install -e ".[dev]"
 ```
 
-Python 3.10–3.12 is tested on Linux, Windows and macOS. `emcee` is a hard dependency even for
+CI tests Python 3.10–3.12 on Linux and Windows, and Python 3.12 on macOS. `emcee` is a hard dependency even for
 pure ODE work, because `hiv_drc/__init__` imports the Bayesian module.
 
 Dependencies live in `pyproject.toml`. `requirements.txt` mirrors it for deployment targets; if
