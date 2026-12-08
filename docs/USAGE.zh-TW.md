@@ -257,7 +257,7 @@ hiv-drc-model/
 │   ├── bayesian.py          同一個反問題，用 MCMC（emcee）求解
 │   ├── plotting.py          圖表（這裡不做任何計算）
 │   └── cli.py               命令列介面
-├── tests/                   228 個測試（含 doctest 共 244 個）
+├── tests/                   249 個測試（含 doctest 共 265 個）
 │   ├── conftest.py          共用 fixture
 │   ├── test_model.py        ODE 右側函數與 Jacobian
 │   ├── test_simulation.py   積分、守恆、求解器一致性
@@ -272,6 +272,7 @@ hiv-drc-model/
 │   ├── test_estimation.py   找回、邊界、不確定性、可識別性
 │   ├── test_bayesian.py     先驗、概似、split-R-hat、MCMC 找回
 │   ├── test_plotting.py     擬合圖可畫彙總量，不只是倉室
+│   ├── test_source_hygiene.py  src/ 中沒有控制字元（被破壞的 LaTeX 跳脫序列）
 │   └── test_app.py          儀表板，透過 Streamlit 的 AppTest 驅動
 ├── notebooks/
 │   ├── 01_inverse_problem.ipynb       估計流程的解說導覽

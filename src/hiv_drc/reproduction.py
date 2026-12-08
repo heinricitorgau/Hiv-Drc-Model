@@ -152,10 +152,10 @@ def r0_from_ngm(p: Parameters) -> float:
 
 
 def reproduction_number_at(p: Parameters, t: float) -> ReproductionNumber:
-    """:math:`R_0` of the system frozen at time ``t``.
+    r""":math:`R_0` of the system frozen at time ``t``.
 
     Under a scale-up, this evaluates the closed form with α held at
-    :math:`lpha(t)` - the reproduction number the epidemic *would* settle
+    :math:`\alpha(t)` - the reproduction number the epidemic *would* settle
     into if the programme stopped changing at that moment.
 
     It is a diagnostic, not a threshold theorem.  Crossing

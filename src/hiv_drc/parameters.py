@@ -214,8 +214,8 @@ class Parameters:
 
         .. math::
 
-            lpha(t) = lpha
-                + rac{lpha_{	ext{ceiling}} - lpha}
+            \alpha(t) = \alpha
+                + \frac{\alpha_{\text{ceiling}} - \alpha}
                        {1 + e^{-r (t - t_{1/2})}}
 
         A logistic is the right shape because a treatment programme scales up
