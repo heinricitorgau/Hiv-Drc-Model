@@ -345,6 +345,42 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _fittable_names() -> tuple[str, ...]:
+    """Parameters the CLI can recover: bounded, and set in the generating truth.
+
+    Both fitting stages generate data from :data:`DRC_2020`, which has no
+    scale-up configured, so the logistic ``*_ceiling``/``*_midpoint``/``*_rate``
+    fields are ``None`` there and there is no true value to recover or report.
+    """
+    return tuple(
+        name for name in PARAMETER_BOUNDS if getattr(DRC_2020, name, None) is not None
+    )
+
+
+def _check_fit_arguments(parser: argparse.ArgumentParser, args) -> None:
+    """Reject bad ``--fit``/MCMC options before any data are generated.
+
+    Without this a typo in ``--fit`` surfaced as an ``AttributeError`` from
+    deep inside the report, a scale-up parameter as a ``TypeError`` on
+    ``None``, and ``--fit beta beta`` silently mapped the cost of ``beta``
+    against itself.
+    """
+    if not {"estimate", "bayes"} & set(args.stages):
+        return
+    allowed = _fittable_names()
+    bad = [name for name in args.fit if name not in allowed]
+    if bad:
+        parser.error(f"cannot fit {bad} with --fit; choose from {', '.join(allowed)}")
+    repeated = sorted({name for name in args.fit if args.fit.count(name) > 1})
+    if repeated:
+        parser.error(f"--fit names {repeated} more than once")
+    if "bayes" in args.stages and not 0 <= args.mcmc_burn < args.mcmc_steps:
+        parser.error(
+            f"--mcmc-burn ({args.mcmc_burn}) must be at least 0 and less than "
+            f"--mcmc-steps ({args.mcmc_steps})"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -352,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [stage for stage in args.stages if stage not in STAGES]
     if unknown:
         parser.error(f"unknown stage(s) {unknown}; choose from {', '.join(STAGES)}")
+    _check_fit_arguments(parser, args)
 
     if not args.show:
         import matplotlib

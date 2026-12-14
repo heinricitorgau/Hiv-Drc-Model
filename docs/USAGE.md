@@ -292,7 +292,7 @@ hiv-drc-model/
 │   ├── bayesian.py          The same inverse problem, solved by MCMC (emcee)
 │   ├── plotting.py          Figures (no computation lives here)
 │   └── cli.py               Command-line interface
-├── tests/                   249 tests (265 with doctests)
+├── tests/                   258 tests (274 with doctests)
 │   ├── conftest.py          Shared fixtures
 │   ├── test_model.py        ODE right-hand side and Jacobian
 │   ├── test_simulation.py   Integration, conservation, solver agreement
@@ -308,6 +308,7 @@ hiv-drc-model/
 │   ├── test_bayesian.py     Priors, likelihood, split-R-hat, MCMC recovery
 │   ├── test_plotting.py     Fit figures over aggregates, not just compartments
 │   ├── test_source_hygiene.py  No control bytes (corrupted LaTeX escapes) in src/
+│   ├── test_cli.py          Bad --fit / MCMC options refused before any stage runs
 │   └── test_app.py          The dashboard, driven through Streamlit's AppTest
 ├── notebooks/
 │   ├── 01_inverse_problem.ipynb       Narrated walkthrough of the estimation pipeline
