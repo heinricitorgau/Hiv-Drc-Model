@@ -172,6 +172,32 @@ def test_csv_bad_cell_names_line_and_column(tmp_path, body):
         Observations.from_csv(path)
 
 
+@pytest.mark.parametrize("cell", ["nan", "NaN", "inf", "-inf"])
+@pytest.mark.parametrize("column", ["t", "A"])
+def test_csv_non_finite_cell_is_rejected(tmp_path, column, cell):
+    """``float`` parses "nan" and "inf", but neither is a measurement.
+
+    In a series they surface only inside the optimiser, as "Residuals are not
+    finite in the initial point". A NaN time is worse: it slips through the
+    ordering check and the fit returns its starting guess with ``success=True``.
+    """
+    row = {"t": "1", "A": "0.2", column: cell}
+    path = tmp_path / "non_finite.csv"
+    path.write_text(f"t,A\n0,0.1\n{row['t']},{row['A']}\n2,0.3\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=rf"line 3: column '{column}' holds '{cell}'"):
+        Observations.from_csv(path)
+
+
+def test_csv_with_byte_order_mark_is_read(tmp_path):
+    """Excel's "CSV UTF-8" opens with a BOM, which must not hide the ``t`` column."""
+    path = tmp_path / "excel.csv"
+    path.write_bytes(b"\xef\xbb\xbft,A\r\n0,0.1\r\n1,0.2\r\n")
+    obs = Observations.from_csv(path)
+    assert obs.names == ("A",)
+    assert obs.t.tolist() == [0.0, 1.0]
+    assert obs.values["A"].tolist() == [0.1, 0.2]
+
+
 @pytest.mark.parametrize(
     ("body", "line"),
     [

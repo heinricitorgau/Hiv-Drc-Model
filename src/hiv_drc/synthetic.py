@@ -174,12 +174,14 @@ class Observations:
         ------
         ValueError
             If the file is empty, has no ``t`` column, has a cell that is not a
-            number, lists times that are not strictly increasing, or carries
+            finite number, lists times that are not strictly increasing, or carries
             ``<name>_true`` columns for only some of its series. Each message
             names the file, and the line where there is one.
         """
         path = Path(path)
-        with path.open(newline="", encoding="utf-8") as handle:
+        # utf-8-sig, because Excel's "CSV UTF-8" starts the file with a BOM that
+        # plain utf-8 would leave glued to the first header, hiding "t".
+        with path.open(newline="", encoding="utf-8-sig") as handle:
             rows = list(csv.DictReader(handle))
         if not rows:
             raise ValueError(f"{path} contains no data rows")
@@ -192,12 +194,18 @@ class Observations:
             # Line numbers count the header as line 1, matching an editor.
             cell = row.get(key)
             try:
-                return float(cell)
+                value = float(cell)
             except (TypeError, ValueError):
+                value = np.nan
+            # float() also parses "nan" and "inf". A NaN time passes the
+            # ordering check below, since every comparison with it is false,
+            # and the fit then returns its starting guess as a success.
+            if not np.isfinite(value):
                 raise ValueError(
                     f"{path}, line {line}: column {key!r} holds {cell!r}, "
-                    "not a number (missing values are not supported)"
-                ) from None
+                    "not a finite number (missing values are not supported)"
+                )
+            return value
 
         columns = {
             key: np.array([number(row, key, i) for i, row in enumerate(rows, 2)])

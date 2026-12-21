@@ -48,6 +48,10 @@ observations = Observations.from_csv("data/real/drc_notifications.csv")
 fit = estimate_parameters(observations, fit=("beta", "alpha"))
 ```
 
+Every cell must be a finite number and `t` must increase down the file. Blank cells, `nan` and
+`inf` are rejected with the line and column they sit on; drop incomplete rows first. Files saved
+from Excel as "CSV UTF-8" load as they are.
+
 Two things to settle before trusting the output. The initial state passed as `y0` must match
 the first row of the data, since the fit conditions on it rather than estimating it. And the
 parameters *not* being fitted are assumptions — being wrong about them biases the estimates,
