@@ -47,6 +47,25 @@ def test_interpolation_at_a_time_point(baseline):
     assert solution.at(25.0).shape == (6,)
 
 
+@pytest.mark.parametrize("time", [-1.0, 10.5, 50.0, float("nan")])
+def test_interpolation_outside_the_span_is_refused(baseline, time):
+    """np.interp clamps, so before the fix at(50) on a 0-10 run was the year-10 state."""
+    solution = simulate(baseline, INITIAL_STATE, (0.0, 10.0), n_points=11)
+    with pytest.raises(ValueError, match="outside the solved span"):
+        solution.at(time)
+
+
+def test_interpolation_on_a_backward_trajectory(baseline):
+    """Integrating back from the year-10 state must retrace the forward path.
+
+    The backward solution stores t in decreasing order, which np.interp does
+    not accept; the forward run is the independent reference.
+    """
+    forward = simulate(baseline, INITIAL_STATE, (0.0, 10.0), n_points=1001)
+    backward = simulate(baseline, forward.y[:, -1], (10.0, 0.0), n_points=1001)
+    np.testing.assert_allclose(backward.at(5.0), forward.at(5.0), rtol=1e-6)
+
+
 def test_bad_method_is_reported(baseline):
     with pytest.raises(ValueError):
         simulate(baseline, INITIAL_STATE, (0.0, 1.0), method="not-a-solver")

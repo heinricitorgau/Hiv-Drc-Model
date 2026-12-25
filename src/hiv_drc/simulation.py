@@ -59,8 +59,33 @@ class Solution:
         return self.infected / self.total_population
 
     def at(self, time: float) -> NDArray:
-        """State at ``time``, linearly interpolated between stored points."""
-        return np.array([np.interp(time, self.t, row) for row in self.y])
+        """State at ``time``, linearly interpolated between stored points.
+
+        Raises
+        ------
+        ValueError
+            If ``time`` lies outside the integrated span (or is NaN).
+            ``np.interp`` would otherwise clamp to the nearest endpoint and
+            hand back the final state as if it were the state at ``time``.
+
+        Examples
+        --------
+        >>> sol = simulate(t_span=(0.0, 10.0), n_points=11)
+        >>> sol.at(10.0).shape
+        (6,)
+        >>> sol.at(50.0)
+        Traceback (most recent call last):
+            ...
+        ValueError: time 50.0 is outside the solved span [0.0, 10.0]
+        """
+        t, y = self.t, self.y
+        if t[0] > t[-1]:  # integrated backwards; np.interp needs increasing xp
+            t, y = t[::-1], y[:, ::-1]
+        if not t[0] <= time <= t[-1]:
+            raise ValueError(
+                f"time {time!r} is outside the solved span [{float(t[0])!r}, {float(t[-1])!r}]"
+            )
+        return np.array([np.interp(time, t, row) for row in y])
 
 
 def simulate(
