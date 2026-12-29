@@ -9,6 +9,8 @@ with the others rather than having to be spotted directly.
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pytest
 
@@ -140,3 +142,40 @@ def test_fitting_through_published_aggregates_recovers_the_rates():
     fit = estimate_parameters(obs, fit=("beta", "alpha"))
     for name, value in fit.relative_errors().items():
         assert abs(value) < 1e-3, f"{name} off by {value}%"
+
+
+# -- operator output shape --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "operator, shape",
+    [
+        (lambda sol: sol["T"].mean(), "()"),
+        (lambda sol: sol["T"][:-1], "(30,)"),
+        (lambda sol: np.stack([sol["A"], sol["T"]]), "(2, 31)"),
+    ],
+    ids=["summary", "slice", "stack"],
+)
+def test_apply_names_an_operator_that_does_not_return_one_value_per_time(
+    solution, operator, shape
+):
+    # Without the check these reach a fit as an anonymous numpy broadcasting
+    # or concatenation error; the message has to name the operator and shape.
+    with pytest.raises(ValueError, match=re.escape(f"'bad' returned shape {shape},")):
+        apply(solution, ("bad",), {"bad": operator})
+
+
+def test_generate_observations_refuses_a_misshapen_operator():
+    with pytest.raises(ValueError, match="observable 'bad' returned shape"):
+        generate_observations(
+            n_points=5, noise=0.0, observed=("bad",),
+            observables={"bad": lambda sol: sol["T"][:-1]},
+        )
+
+
+def test_apply_accepts_a_list_returning_operator(solution):
+    # The check coerces with np.asarray, so a plain Python sequence of the
+    # right length still works and comes back as an array.
+    out = apply(solution, ("listed",), {"listed": lambda sol: list(sol["T"])})
+    assert isinstance(out["listed"], np.ndarray)
+    assert np.array_equal(out["listed"], solution["T"])

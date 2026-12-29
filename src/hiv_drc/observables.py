@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
+import numpy as np
 from numpy.typing import NDArray
 
 from .parameters import COMPARTMENTS
@@ -134,6 +135,17 @@ def apply(
 ) -> dict[str, NDArray]:
     """Evaluate the named operators against ``solution``.
 
+    Every operator must return one value per solution time, shape
+    ``(len(solution.t),)``. A custom operator that reduces (``.mean()``),
+    slices, or stacks compartments is caught here, by name; left alone it
+    would surface much later, inside a fit, as a bare numpy broadcasting or
+    concatenation error with no hint of which operator produced it.
+
+    Raises
+    ------
+    ValueError
+        If an operator's output does not have shape ``(len(solution.t),)``.
+
     Examples
     --------
     >>> from hiv_drc import simulate
@@ -141,5 +153,19 @@ def apply(
     >>> series = apply(sol, ("plhiv", "on_art"))
     >>> bool((series["plhiv"] >= series["on_art"]).all())
     True
+    >>> apply(sol, ("final_T",), {"final_T": lambda s: s["T"][-1]})
+    Traceback (most recent call last):
+    ValueError: observable 'final_T' returned shape (), expected (6,): ...
     """
-    return {name: operator(solution) for name, operator in resolve(names, observables).items()}
+    expected = (len(solution.t),)
+    series: dict[str, NDArray] = {}
+    for name, operator in resolve(names, observables).items():
+        value = np.asarray(operator(solution))
+        if value.shape != expected:
+            raise ValueError(
+                f"observable {name!r} returned shape {value.shape}, expected "
+                f"{expected}: an operator must give one value per solution "
+                f"time, not a summary, a slice or a stack of series"
+            )
+        series[name] = value
+    return series
