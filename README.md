@@ -35,7 +35,7 @@ It does not, and the package says so.
 
 ## Results at a glance
 
-### 1. The paper is reproduced to six digits
+### 1. The paper is reproduced to every digit it prints
 
 $R_0 = 1.214450$ from the closed form and from the spectral radius of $FV^{-1}$, against the
 published 1.2145. The local-stability theorem is checked numerically on both sides of the
@@ -94,7 +94,7 @@ anything the data determined.
 - **Time-varying rates**, with the constant-coefficient theory refusing to answer rather than
   misleading once they are switched on.
 - **An interactive Streamlit dashboard** that puts all of the above behind sliders.
-- **222 tests** (238 with doctests), none of which compares the code to itself.
+- **270+ tests** (doctests included), none of which compares the code to itself.
 
 ---
 
